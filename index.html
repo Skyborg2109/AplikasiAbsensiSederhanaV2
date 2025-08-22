@@ -1,0 +1,1889 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Absensi Sekolah</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <style>
+        .fade-in { animation: fadeIn 0.5s ease-in; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        .slide-in { animation: slideIn 0.3s ease-out; }
+        @keyframes slideIn { from { transform: translateX(-100%); } to { transform: translateX(0); } }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-indigo-100 min-h-screen">
+<!-- ...existing code... -->
+<!-- Register Page -->
+<div id="registerPage" class="min-h-screen flex items-center justify-center p-4 hidden">
+    <div class="bg-white rounded-2xl shadow-2xl p-8 w-full max-w-md fade-in">
+        <div class="text-center mb-8">
+            <div class="bg-green-600 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
+                <span class="text-white text-2xl">📝</span>
+            </div>
+            <h1 class="text-3xl font-bold text-gray-800">Register Akun</h1>
+            <p class="text-gray-600 mt-2">Isi data untuk mendaftar</p>
+        </div>
+        <form id="registerForm" class="space-y-6">
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Nama Lengkap</label>
+                <input type="text" id="regNama" required class="w-full px-4 py-3 border border-gray-300 rounded-lg">
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Email</label>
+                <input type="email" id="regEmail" required class="w-full px-4 py-3 border border-gray-300 rounded-lg">
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Password (NIP/NIS)</label>
+                <input type="password" id="regPassword" required class="w-full px-4 py-3 border border-gray-300 rounded-lg">
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Role</label>
+                <select id="regRole" required class="w-full px-4 py-3 border border-gray-300 rounded-lg">
+                    <option value="">Pilih Role</option>
+                    <option value="guru">Guru</option>
+                    <option value="siswa">Siswa</option>
+                </select>
+            </div>
+            <div id="regExtraField"></div>
+            <button type="submit" class="w-full bg-green-600 text-white py-3 rounded-lg hover:bg-green-700 font-medium">
+                Register
+            </button>
+            <button type="button" onclick="showLoginPage()" class="w-full mt-2 bg-gray-500 text-white py-3 rounded-lg hover:bg-gray-600 font-medium">
+                Kembali ke Login
+            </button>
+        </form>
+    </div>
+</div>
+<!-- ...existing code... -->
+
+    <!-- Login Page -->
+    <div id="loginPage" class="min-h-screen flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl p-8 w-full max-w-md fade-in">
+            <div class="text-center mb-8">
+                <div class="bg-blue-600 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <span class="text-white text-2xl">🏫</span>
+                </div>
+                <h1 class="text-3xl font-bold text-gray-800">Sistem Absensi</h1>
+                <p class="text-gray-600 mt-2">Masuk ke akun Anda</p>
+            </div>
+            
+            <form id="loginForm" class="space-y-6">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Email</label>
+                    <input type="email" id="loginEmail" required 
+                           class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Password (NIP/NIS untuk Guru/Siswa)</label>
+                    <input type="password" id="loginPassword" required 
+                           class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Login Sebagai</label>
+                    <select id="userRole" required 
+                            class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all">
+                        <option value="">Pilih Role</option>
+                        <option value="admin">Admin</option>
+                        <option value="guru">Guru</option>
+                        <option value="siswa">Siswa</option>
+                    </select>
+                </div>
+                
+                <button type="submit" 
+                        class="w-full bg-blue-600 text-white py-3 rounded-lg hover:bg-blue-700 transition-colors font-medium">
+                    Masuk
+                </button>
+
+                <!-- ...existing code... -->
+                <button type="button" onclick="showRegisterPage()" 
+                        class="w-full mt-2 bg-green-500 text-white py-3 rounded-lg hover:bg-green-600 transition-colors font-medium">
+                    Daftar Akun Baru
+                </button>
+                <!-- ...existing code... -->
+
+            </form>
+            
+            
+        </div>
+    </div>
+
+    <!-- Admin Dashboard -->
+    <div id="adminDashboard" class="hidden">
+        <!-- Header -->
+        <header class="bg-white shadow-sm border-b">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="flex justify-between items-center py-4">
+                    <div class="flex items-center">
+                        <span class="text-2xl mr-3">🏫</span>
+                        <h1 class="text-2xl font-bold text-gray-900">Dashboard Admin</h1>
+                    </div>
+                    <div class="flex items-center space-x-4">
+                        <span class="text-gray-600">Selamat datang, Admin</span>
+                        <button onclick="logout()" class="bg-red-500 text-white px-4 py-2 rounded-lg hover:bg-red-600 transition-colors">
+                            Logout
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Navigation Tabs -->
+        <div class="bg-white border-b">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <nav class="flex space-x-8">
+                    <button onclick="showTab('jadwal')" id="tabJadwal" class="py-4 px-1 border-b-2 border-blue-500 text-blue-600 font-medium">
+                        Jadwal Pelajaran
+                    </button>
+                    <button onclick="showTab('siswa')" id="tabSiswa" class="py-4 px-1 border-b-2 border-transparent text-gray-500 hover:text-gray-700 font-medium">
+                        Data Siswa
+                    </button>
+                    <button onclick="showTab('guru')" id="tabGuru" class="py-4 px-1 border-b-2 border-transparent text-gray-500 hover:text-gray-700 font-medium">
+                        Data Guru
+                    </button>
+                </nav>
+            </div>
+        </div>
+
+        <!-- Content Area -->
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+            <!-- Jadwal Tab -->
+            <div id="jadwalTab" class="fade-in">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-2xl font-bold text-gray-900">Manajemen Jadwal Pelajaran</h2>
+                    <div class="flex space-x-2">
+                        <button onclick="refreshJadwalData()" class="bg-blue-500 text-white px-4 py-2 rounded-lg hover:bg-blue-600 transition-colors">
+                            🔄 Refresh
+                        </button>
+                        <button onclick="showAddJadwalModal()" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors">
+                            + Tambah Jadwal
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="bg-white rounded-lg shadow overflow-hidden">
+                    <table class="min-w-full divide-y divide-gray-200">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Hari</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Jam</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Mata Pelajaran</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Kelas</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Guru</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="jadwalTableBody" class="bg-white divide-y divide-gray-200">
+                            <!-- Data akan dimuat dari Firebase -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Siswa Tab -->
+            <div id="siswaTab" class="hidden fade-in">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-2xl font-bold text-gray-900">Manajemen Data Siswa</h2>
+                    <div class="flex space-x-2">
+                        <button onclick="refreshSiswaData()" class="bg-blue-500 text-white px-4 py-2 rounded-lg hover:bg-blue-600 transition-colors">
+                            🔄 Refresh
+                        </button>
+                        <button onclick="showAddSiswaModal()" class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 transition-colors">
+                            + Tambah Siswa
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="bg-white rounded-lg shadow overflow-hidden">
+                    <table class="min-w-full divide-y divide-gray-200">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">NIS</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Nama</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Kelas</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Email</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="siswaTableBody" class="bg-white divide-y divide-gray-200">
+                            <!-- Data akan dimuat dari Firebase -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Guru Tab -->
+            <div id="guruTab" class="hidden fade-in">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-2xl font-bold text-gray-900">Manajemen Data Guru</h2>
+                    <div class="flex space-x-2">
+                        <button onclick="refreshGuruData()" class="bg-blue-500 text-white px-4 py-2 rounded-lg hover:bg-blue-600 transition-colors">
+                            🔄 Refresh
+                        </button>
+                        <button onclick="showAddGuruModal()" class="bg-purple-600 text-white px-4 py-2 rounded-lg hover:bg-purple-700 transition-colors">
+                            + Tambah Guru
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="bg-white rounded-lg shadow overflow-hidden">
+                    <table class="min-w-full divide-y divide-gray-200">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">NIP</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Nama</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Mata Pelajaran</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Email</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="guruTableBody" class="bg-white divide-y divide-gray-200">
+                            <!-- Data akan dimuat dari Firebase -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+
+        </div>
+    </div>
+
+    <!-- Guru Dashboard -->
+    <div id="guruDashboard" class="hidden">
+        <header class="bg-white shadow-sm border-b">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="flex justify-between items-center py-4">
+                    <div class="flex items-center">
+                        <span class="text-2xl mr-3">👨‍🏫</span>
+                        <h1 class="text-2xl font-bold text-gray-900">Dashboard Guru</h1>
+                    </div>
+                    <div class="flex items-center space-x-4">
+                        <span class="text-gray-600" id="guruWelcome">Selamat datang, Guru</span>
+                        <button onclick="logout()" class="bg-red-500 text-white px-4 py-2 rounded-lg hover:bg-red-600 transition-colors">
+                            Logout
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+            <!-- Navigation Tabs untuk Guru -->
+            <div class="bg-white border-b mb-8">
+                <nav class="flex space-x-8">
+                    <button onclick="showGuruTab('dashboard')" id="guruTabDashboard" class="py-4 px-1 border-b-2 border-blue-500 text-blue-600 font-medium">
+                        Dashboard
+                    </button>
+                    <button onclick="showGuruTab('laporan')" id="guruTabLaporan" class="py-4 px-1 border-b-2 border-transparent text-gray-500 hover:text-gray-700 font-medium">
+                        Laporan Absensi
+                    </button>
+                </nav>
+            </div>
+
+            <!-- Dashboard Tab -->
+            <div id="guruDashboardTab" class="fade-in">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <!-- Jadwal Hari Ini -->
+                    <div class="bg-white rounded-lg shadow-lg p-6">
+                        <h3 class="text-xl font-bold text-gray-900 mb-4">Jadwal Mengajar Hari Ini</h3>
+                        <div id="jadwalGuruHariIni" class="space-y-3">
+                            <!-- Jadwal akan dimuat dari Firebase -->
+                        </div>
+                    </div>
+
+                    <!-- Absensi Siswa -->
+                    <div class="bg-white rounded-lg shadow-lg p-6">
+                        <h3 class="text-xl font-bold text-gray-900 mb-4">Absensi Siswa</h3>
+                        <div class="space-y-4">
+                            <select id="pilihKelasAbsensi" class="w-full px-4 py-2 border border-gray-300 rounded-lg">
+                                <option value="">Pilih Kelas</option>
+                            </select>
+                            <select id="pilihMataPelajaran" class="w-full px-4 py-2 border border-gray-300 rounded-lg">
+                                <option value="">Pilih Mata Pelajaran</option>
+                            </select>
+                            <button onclick="bukaAbsensi()" class="w-full bg-green-600 text-white py-2 rounded-lg hover:bg-green-700 transition-colors">
+                                Buka Absensi
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Daftar Siswa untuk Absensi -->
+                <div id="daftarAbsensiSiswa" class="hidden mt-8 bg-white rounded-lg shadow-lg p-6">
+                    <h3 class="text-xl font-bold text-gray-900 mb-4">Daftar Absensi Siswa</h3>
+                    <div id="listSiswaAbsensi" class="space-y-3">
+                        <!-- Daftar siswa akan dimuat dari Firebase -->
+                    </div>
+                    <div class="mt-6 flex space-x-4">
+                        <button onclick="simpanAbsensi()" class="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition-colors">
+                            Simpan Absensi
+                        </button>
+                        <button onclick="batalAbsensi()" class="bg-gray-500 text-white px-6 py-2 rounded-lg hover:bg-gray-600 transition-colors">
+                            Batal
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Laporan Absensi Tab -->
+            <div id="guruLaporanTab" class="hidden fade-in">
+                <div class="mb-6">
+                    <h2 class="text-2xl font-bold text-gray-900 mb-4">Laporan Absensi</h2>
+                    <div class="flex space-x-4 mb-4">
+                        <input type="date" id="filterDate" class="px-4 py-2 border border-gray-300 rounded-lg">
+                        <select id="filterKelas" class="px-4 py-2 border border-gray-300 rounded-lg">
+                            <option value="">Semua Kelas</option>
+                            <option value="X-A">X-A</option>
+                            <option value="X-B">X-B</option>
+                            <option value="XI-A">XI-A</option>
+                            <option value="XI-B">XI-B</option>
+                            <option value="XII-A">XII-A</option>
+                            <option value="XII-B">XII-B</option>
+                        </select>
+                        <button onclick="filterAbsensi()" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors">
+                            Filter
+                        </button>
+                        <button onclick="refreshAbsensiData()" class="bg-blue-500 text-white px-4 py-2 rounded-lg hover:bg-blue-600 transition-colors">
+                            🔄 Refresh
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="bg-white rounded-lg shadow overflow-hidden">
+                    <table class="min-w-full divide-y divide-gray-200">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Tanggal</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Nama</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Kelas</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Mata Pelajaran</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Waktu</th>
+                            </tr>
+                        </thead>
+                        <tbody id="absensiTableBody" class="bg-white divide-y divide-gray-200">
+                            <!-- Data akan dimuat dari Firebase -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Siswa Dashboard -->
+    <div id="siswaDashboard" class="hidden">
+        <header class="bg-white shadow-sm border-b">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="flex justify-between items-center py-4">
+                    <div class="flex items-center">
+                        <span class="text-2xl mr-3">👨‍🎓</span>
+                        <h1 class="text-2xl font-bold text-gray-900">Dashboard Siswa</h1>
+                    </div>
+                    <div class="flex items-center space-x-4">
+                        <span class="text-gray-600" id="siswaWelcome">Selamat datang, Siswa</span>
+                        <button onclick="logout()" class="bg-red-500 text-white px-4 py-2 rounded-lg hover:bg-red-600 transition-colors">
+                            Logout
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <!-- Jadwal Hari Ini -->
+                <div class="bg-white rounded-lg shadow-lg p-6">
+                    <h3 class="text-xl font-bold text-gray-900 mb-4">Jadwal Pelajaran Hari Ini</h3>
+                    <div id="jadwalSiswaHariIni" class="space-y-3">
+                        <!-- Jadwal akan dimuat dari Firebase -->
+                    </div>
+                </div>
+
+                <!-- Riwayat Absensi -->
+                <div class="bg-white rounded-lg shadow-lg p-6">
+                    <h3 class="text-xl font-bold text-gray-900 mb-4">Riwayat Absensi</h3>
+                    <div class="space-y-3 max-h-64 overflow-y-auto" id="riwayatAbsensiSiswa">
+                        <!-- Riwayat akan dimuat dari Firebase -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Statistik Kehadiran -->
+            <div class="mt-8 bg-white rounded-lg shadow-lg p-6">
+                <h3 class="text-xl font-bold text-gray-900 mb-4">Statistik Kehadiran Bulan Ini</h3>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div class="text-center">
+                        <div class="text-3xl font-bold text-green-600" id="jumlahHadir">0</div>
+                        <div class="text-gray-600">Hadir</div>
+                    </div>
+                    <div class="text-center">
+                        <div class="text-3xl font-bold text-yellow-600" id="jumlahIzin">0</div>
+                        <div class="text-gray-600">Izin</div>
+                    </div>
+                    <div class="text-center">
+                        <div class="text-3xl font-bold text-red-600" id="jumlahAlfa">0</div>
+                        <div class="text-gray-600">Alfa</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modals -->
+    <!-- Modal Tambah Jadwal -->
+    <div id="modalJadwal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-lg p-6 w-full max-w-md slide-in">
+            <h3 class="text-lg font-bold mb-4">Tambah Jadwal Pelajaran</h3>
+            <form id="formJadwal" class="space-y-4">
+                <input type="hidden" id="jadwalId">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Hari</label>
+                    <select id="jadwalHari" required class="w-full px-3 py-2 border border-gray-300 rounded-lg">
+                        <option value="">Pilih Hari</option>
+                        <option value="Senin">Senin</option>
+                        <option value="Selasa">Selasa</option>
+                        <option value="Rabu">Rabu</option>
+                        <option value="Kamis">Kamis</option>
+                        <option value="Jumat">Jumat</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Jam</label>
+                    <input type="text" id="jadwalJam" required placeholder="08:00 - 09:30" 
+                           class="w-full px-3 py-2 border border-gray-300 rounded-lg">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Mata Pelajaran</label>
+                    <input type="text" id="jadwalMapel" required 
+                           class="w-full px-3 py-2 border border-gray-300 rounded-lg">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Kelas</label>
+                    <select id="jadwalKelas" required class="w-full px-3 py-2 border border-gray-300 rounded-lg">
+                        <option value="">Pilih Kelas</option>
+                        <option value="X-A">X-A</option>
+                        <option value="X-B">X-B</option>
+                        <option value="XI-A">XI-A</option>
+                        <option value="XI-B">XI-B</option>
+                        <option value="XII-A">XII-A</option>
+                        <option value="XII-B">XII-B</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Guru</label>
+                    <select id="jadwalGuru" required class="w-full px-3 py-2 border border-gray-300 rounded-lg">
+                        <option value="">Pilih Guru</option>
+                    </select>
+                </div>
+                <div class="flex space-x-3 pt-4">
+                    <button type="submit" class="flex-1 bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700 transition-colors">
+                        Simpan
+                    </button>
+                    <button type="button" onclick="closeModal('modalJadwal')" 
+                            class="flex-1 bg-gray-500 text-white py-2 rounded-lg hover:bg-gray-600 transition-colors">
+                        Batal
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Tambah Siswa -->
+    <div id="modalSiswa" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-lg p-6 w-full max-w-md slide-in">
+            <h3 class="text-lg font-bold mb-4">Tambah Data Siswa</h3>
+            <form id="formSiswa" class="space-y-4">
+                <input type="hidden" id="siswaId">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">NIS</label>
+                    <input type="text" id="siswaNis" required 
+                           class="w-full px-3 py-2 border border-gray-300 rounded-lg">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Nama Lengkap</label>
+                    <input type="text" id="siswaNama" required 
+                           class="w-full px-3 py-2 border border-gray-300 rounded-lg">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Kelas</label>
+                    <select id="siswaKelas" required class="w-full px-3 py-2 border border-gray-300 rounded-lg">
+                        <option value="">Pilih Kelas</option>
+                        <option value="X-A">X-A</option>
+                        <option value="X-B">X-B</option>
+                        <option value="XI-A">XI-A</option>
+                        <option value="XI-B">XI-B</option>
+                        <option value="XII-A">XII-A</option>
+                        <option value="XII-B">XII-B</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Email</label>
+                    <input type="email" id="siswaEmail" required 
+                           class="w-full px-3 py-2 border border-gray-300 rounded-lg">
+                </div>
+                <div class="flex space-x-3 pt-4">
+                    <button type="submit" class="flex-1 bg-green-600 text-white py-2 rounded-lg hover:bg-green-700 transition-colors">
+                        Simpan
+                    </button>
+                    <button type="button" onclick="closeModal('modalSiswa')" 
+                            class="flex-1 bg-gray-500 text-white py-2 rounded-lg hover:bg-gray-600 transition-colors">
+                        Batal
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Tambah Guru -->
+    <div id="modalGuru" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-lg p-6 w-full max-w-md slide-in">
+            <h3 class="text-lg font-bold mb-4">Tambah Data Guru</h3>
+            <form id="formGuru" class="space-y-4">
+                <input type="hidden" id="guruId">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">NIP</label>
+                    <input type="text" id="guruNip" required 
+                           class="w-full px-3 py-2 border border-gray-300 rounded-lg">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Nama Lengkap</label>
+                    <input type="text" id="guruNama" required 
+                           class="w-full px-3 py-2 border border-gray-300 rounded-lg">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Mata Pelajaran</label>
+                    <input type="text" id="guruMapel" required 
+                           class="w-full px-3 py-2 border border-gray-300 rounded-lg">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Email</label>
+                    <input type="email" id="guruEmail" required 
+                           class="w-full px-3 py-2 border border-gray-300 rounded-lg">
+                </div>
+                <div class="flex space-x-3 pt-4">
+                    <button type="submit" class="flex-1 bg-purple-600 text-white py-2 rounded-lg hover:bg-purple-700 transition-colors">
+                        Simpan
+                    </button>
+                    <button type="button" onclick="closeModal('modalGuru')" 
+                            class="flex-1 bg-gray-500 text-white py-2 rounded-lg hover:bg-gray-600 transition-colors">
+                        Batal
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+
+        // ...existing code...
+
+    function showRegisterPage() {
+        document.getElementById('loginPage').classList.add('hidden');
+        document.getElementById('registerPage').classList.remove('hidden');
+        document.getElementById('registerForm').reset();
+        document.getElementById('regExtraField').innerHTML = '';
+    }
+
+    function showLoginPage() {
+        document.getElementById('registerPage').classList.add('hidden');
+        document.getElementById('loginPage').classList.remove('hidden');
+    }
+
+    // Tampilkan field NIP/NIS sesuai role
+    document.getElementById('regRole').addEventListener('change', function() {
+        const role = this.value;
+        const extraField = document.getElementById('regExtraField');
+        if (role === 'guru') {
+            extraField.innerHTML = `
+                <label class="block text-sm font-medium text-gray-700 mb-2">NIP</label>
+                <input type="text" id="regNip" required class="w-full px-4 py-3 border border-gray-300 rounded-lg">
+                <label class="block text-sm font-medium text-gray-700 mb-2">Mata Pelajaran</label>
+                <input type="text" id="regMapel" required class="w-full px-4 py-3 border border-gray-300 rounded-lg">
+            `;
+        } else if (role === 'siswa') {
+            extraField.innerHTML = `
+                <label class="block text-sm font-medium text-gray-700 mb-2">NIS</label>
+                <input type="text" id="regNis" required class="w-full px-4 py-3 border border-gray-300 rounded-lg">
+                <label class="block text-sm font-medium text-gray-700 mb-2">Kelas</label>
+                <select id="regKelas" required class="w-full px-4 py-3 border border-gray-300 rounded-lg">
+                    <option value="">Pilih Kelas</option>
+                    <option value="X-A">X-A</option>
+                    <option value="X-B">X-B</option>
+                    <option value="XI-A">XI-A</option>
+                    <option value="XI-B">XI-B</option>
+                    <option value="XII-A">XII-A</option>
+                    <option value="XII-B">XII-B</option>
+                </select>
+            `;
+        } else {
+            extraField.innerHTML = '';
+        }
+    });
+
+    // Register Form Submit
+    document.getElementById('registerForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        const nama = document.getElementById('regNama').value;
+        const email = document.getElementById('regEmail').value;
+        const password = document.getElementById('regPassword').value;
+        const role = document.getElementById('regRole').value;
+
+        if (role === 'guru') {
+            const nip = document.getElementById('regNip').value;
+            const mapel = document.getElementById('regMapel').value;
+            // Simpan ke database guru
+            database.ref('guru').push({
+                nama: nama,
+                email: email,
+                nip: nip,
+                mapel: mapel
+            }).then(() => {
+                alert('Registrasi guru berhasil! Silakan login.');
+                showLoginPage();
+            }).catch((err) => {
+                alert('Registrasi gagal: ' + err.message);
+            });
+        } else if (role === 'siswa') {
+            const nis = document.getElementById('regNis').value;
+            const kelas = document.getElementById('regKelas').value;
+            // Simpan ke database siswa
+            database.ref('siswa').push({
+                nama: nama,
+                email: email,
+                nis: nis,
+                kelas: kelas
+            }).then(() => {
+                alert('Registrasi siswa berhasil! Silakan login.');
+                showLoginPage();
+            }).catch((err) => {
+                alert('Registrasi gagal: ' + err.message);
+            });
+        }
+    });
+
+    // ...existing code...
+
+        // Firebase Configuration - GANTI DENGAN KONFIGURASI FIREBASE ANDA
+        const firebaseConfig = {
+            apiKey: "AIzaSyC44a2qAfWre5hTxxZhmyTwbDEq5P6F8oU",
+            authDomain: "absensi-sederhana-763ac.firebaseapp.com",
+            databaseURL: "https://absensi-sederhana-763ac-default-rtdb.firebaseio.com",
+            projectId: "absensi-sederhana-763ac",
+            storageBucket: "absensi-sederhana-763ac.firebasestorage.app",
+            messagingSenderId: "57879360812",
+            appId: "1:57879360812:web:eaa0dbe63d87edd89ce889",
+        };
+
+        // Initialize Firebase
+        firebase.initializeApp(firebaseConfig);
+        const database = firebase.database();
+        const auth = firebase.auth();
+
+        // Global Variables
+        let currentUser = null;
+        let currentRole = null;
+
+        // Demo Admin User
+        const adminUser = {
+            email: 'admin@sekolah.com',
+            password: 'admin123',
+            role: 'admin',
+            name: 'Administrator'
+        };
+
+        // Login Function
+        document.getElementById('loginForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const email = document.getElementById('loginEmail').value;
+            const password = document.getElementById('loginPassword').value;
+            const role = document.getElementById('userRole').value;
+            
+            if (role === 'admin') {
+                // Admin login
+                if (email === adminUser.email && password === adminUser.password) {
+                    currentUser = adminUser;
+                    currentRole = role;
+                    
+                    localStorage.setItem('currentUser', JSON.stringify(currentUser));
+                    localStorage.setItem('currentRole', currentRole);
+                    
+                    document.getElementById('loginPage').classList.add('hidden');
+                    showDashboard(role);
+                } else {
+                    alert('Email atau password admin tidak valid!');
+                }
+            } else if (role === 'guru') {
+                // Guru login - cek di database
+                database.ref('guru').orderByChild('email').equalTo(email).once('value', (snapshot) => {
+                    const data = snapshot.val();
+                    if (data) {
+                        const guruKey = Object.keys(data)[0];
+                        const guru = data[guruKey];
+                        
+                        // Password adalah NIP
+                        if (password === guru.nip) {
+                            currentUser = {
+                                ...guru,
+                                role: 'guru',
+                                id: guruKey
+                            };
+                            currentRole = role;
+                            
+                            localStorage.setItem('currentUser', JSON.stringify(currentUser));
+                            localStorage.setItem('currentRole', currentRole);
+                            
+                            document.getElementById('loginPage').classList.add('hidden');
+                            showDashboard(role);
+                        } else {
+                            alert('Email atau NIP tidak valid!');
+                        }
+                    } else {
+                        alert('Email guru tidak ditemukan!');
+                    }
+                });
+            } else if (role === 'siswa') {
+                // Siswa login - cek di database
+                database.ref('siswa').orderByChild('email').equalTo(email).once('value', (snapshot) => {
+                    const data = snapshot.val();
+                    if (data) {
+                        const siswaKey = Object.keys(data)[0];
+                        const siswa = data[siswaKey];
+                        
+                        // Password adalah NIS
+                        if (password === siswa.nis) {
+                            currentUser = {
+                                ...siswa,
+                                role: 'siswa',
+                                id: siswaKey
+                            };
+                            currentRole = role;
+                            
+                            localStorage.setItem('currentUser', JSON.stringify(currentUser));
+                            localStorage.setItem('currentRole', currentRole);
+                            
+                            document.getElementById('loginPage').classList.add('hidden');
+                            showDashboard(role);
+                        } else {
+                            alert('Email atau NIS tidak valid!');
+                        }
+                    } else {
+                        alert('Email siswa tidak ditemukan!');
+                    }
+                });
+            }
+        });
+
+        // Function to show dashboard based on role
+        function showDashboard(role) {
+            // Hide all dashboards first
+            document.getElementById('adminDashboard').classList.add('hidden');
+            document.getElementById('guruDashboard').classList.add('hidden');
+            document.getElementById('siswaDashboard').classList.add('hidden');
+            
+            if (role === 'admin') {
+                document.getElementById('adminDashboard').classList.remove('hidden');
+                loadAdminData();
+            } else if (role === 'guru') {
+                document.getElementById('guruDashboard').classList.remove('hidden');
+                document.getElementById('guruWelcome').textContent = `Selamat datang, ${currentUser.nama}`;
+                loadGuruData();
+            } else if (role === 'siswa') {
+                document.getElementById('siswaDashboard').classList.remove('hidden');
+                document.getElementById('siswaWelcome').textContent = `Selamat datang, ${currentUser.nama}`;
+                loadSiswaData();
+            }
+        }
+
+        // Function to show teacher dashboard tabs
+        function showGuruTab(tabName) {
+            // Hide all teacher tabs
+            document.getElementById('guruDashboardTab').classList.add('hidden');
+            document.getElementById('guruLaporanTab').classList.add('hidden');
+            
+            // Remove active class from all teacher tab buttons
+            document.getElementById('guruTabDashboard').className = 'py-4 px-1 border-b-2 border-transparent text-gray-500 hover:text-gray-700 font-medium';
+            document.getElementById('guruTabLaporan').className = 'py-4 px-1 border-b-2 border-transparent text-gray-500 hover:text-gray-700 font-medium';
+            
+            // Show selected tab
+            if (tabName === 'dashboard') {
+                document.getElementById('guruDashboardTab').classList.remove('hidden');
+                document.getElementById('guruTabDashboard').className = 'py-4 px-1 border-b-2 border-blue-500 text-blue-600 font-medium';
+            } else if (tabName === 'laporan') {
+                document.getElementById('guruLaporanTab').classList.remove('hidden');
+                document.getElementById('guruTabLaporan').className = 'py-4 px-1 border-b-2 border-blue-500 text-blue-600 font-medium';
+                loadAbsensiData();
+            }
+        }
+
+        // Check for existing session on page load
+        function checkSession() {
+            const savedUser = localStorage.getItem('currentUser');
+            const savedRole = localStorage.getItem('currentRole');
+            
+            if (savedUser && savedRole) {
+                currentUser = JSON.parse(savedUser);
+                currentRole = savedRole;
+                
+                document.getElementById('loginPage').classList.add('hidden');
+                showDashboard(currentRole);
+            }
+        }
+
+        // Logout Function
+        function logout() {
+            currentUser = null;
+            currentRole = null;
+            
+            // Hapus session dari localStorage
+            localStorage.removeItem('currentUser');
+            localStorage.removeItem('currentRole');
+            
+            // Hide all dashboards
+            document.getElementById('adminDashboard').classList.add('hidden');
+            document.getElementById('guruDashboard').classList.add('hidden');
+            document.getElementById('siswaDashboard').classList.add('hidden');
+            
+            // Show login page
+            document.getElementById('loginPage').classList.remove('hidden');
+            
+            // Reset form
+            document.getElementById('loginForm').reset();
+        }
+
+        // Admin Functions
+        function showTab(tabName) {
+            // Hide all tabs
+            document.getElementById('jadwalTab').classList.add('hidden');
+            document.getElementById('siswaTab').classList.add('hidden');
+            document.getElementById('guruTab').classList.add('hidden');
+            
+            // Remove active class from all tab buttons
+            document.querySelectorAll('[id^="tab"]').forEach(tab => {
+                tab.className = 'py-4 px-1 border-b-2 border-transparent text-gray-500 hover:text-gray-700 font-medium';
+            });
+            
+            // Show selected tab
+            document.getElementById(tabName + 'Tab').classList.remove('hidden');
+            
+            // Add active class to selected tab button
+            document.getElementById('tab' + tabName.charAt(0).toUpperCase() + tabName.slice(1)).className = 
+                'py-4 px-1 border-b-2 border-blue-500 text-blue-600 font-medium';
+            
+            // Load data for specific tabs - SELALU reload data
+            if (tabName === 'guru') {
+                console.log('Loading guru data...');
+                loadGuruDataFresh();
+            } else if (tabName === 'siswa') {
+                loadSiswaDataFresh();
+            } else if (tabName === 'jadwal') {
+                loadJadwalDataFresh();
+            }
+        }
+
+        function loadAdminData() {
+            loadJadwalData();
+            loadSiswaData();
+            loadGuruData();
+            loadGuruOptions();
+        }
+
+        function loadJadwalData() {
+            database.ref('jadwal').on('value', (snapshot) => {
+                const data = snapshot.val();
+                const tbody = document.getElementById('jadwalTableBody');
+                tbody.innerHTML = '';
+                
+                console.log('Data jadwal dari Firebase:', data);
+                
+                if (data) {
+                    Object.keys(data).forEach(key => {
+                        const jadwal = data[key];
+                        console.log('Menampilkan jadwal:', jadwal);
+                        tbody.innerHTML += `
+                            <tr>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${jadwal.hari || '-'}</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${jadwal.jam || '-'}</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${jadwal.mapel || '-'}</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${jadwal.kelas || '-'}</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${jadwal.guru || '-'}</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                                    <button onclick="editJadwal('${key}')" class="text-blue-600 hover:text-blue-900 mr-3">Edit</button>
+                                    <button onclick="deleteJadwal('${key}')" class="text-red-600 hover:text-red-900">Hapus</button>
+                                </td>
+                            </tr>
+                        `;
+                    });
+                } else {
+                    console.log('Tidak ada data jadwal di Firebase');
+                    tbody.innerHTML = `
+                        <tr>
+                            <td colspan="6" class="px-6 py-4 text-center text-gray-500">Belum ada data jadwal</td>
+                        </tr>
+                    `;
+                }
+            });
+        }
+
+        function loadSiswaData() {
+            database.ref('siswa').on('value', (snapshot) => {
+                const data = snapshot.val();
+                const tbody = document.getElementById('siswaTableBody');
+                tbody.innerHTML = '';
+                
+                console.log('Data siswa dari Firebase:', data);
+                
+                if (data) {
+                    Object.keys(data).forEach(key => {
+                        const siswa = data[key];
+                        console.log('Menampilkan siswa:', siswa);
+                        tbody.innerHTML += `
+                            <tr>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${siswa.nis || '-'}</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${siswa.nama || '-'}</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${siswa.kelas || '-'}</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${siswa.email || '-'}</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                                    <button onclick="editSiswa('${key}')" class="text-blue-600 hover:text-blue-900 mr-3">Edit</button>
+                                    <button onclick="deleteSiswa('${key}')" class="text-red-600 hover:text-red-900">Hapus</button>
+                                </td>
+                            </tr>
+                        `;
+                    });
+                } else {
+                    console.log('Tidak ada data siswa di Firebase');
+                    tbody.innerHTML = `
+                        <tr>
+                            <td colspan="5" class="px-6 py-4 text-center text-gray-500">Belum ada data siswa</td>
+                        </tr>
+                    `;
+                }
+            });
+        }
+
+        function loadGuruData() {
+            database.ref('guru').on('value', (snapshot) => {
+                const data = snapshot.val();
+                const tbody = document.getElementById('guruTableBody');
+                tbody.innerHTML = '';
+                
+                console.log('Data guru dari Firebase:', data);
+                
+                if (data) {
+                    Object.keys(data).forEach(key => {
+                        const guru = data[key];
+                        console.log('Menampilkan guru:', guru);
+                        tbody.innerHTML += `
+                            <tr>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${guru.nip || '-'}</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${guru.nama || '-'}</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${guru.mapel || '-'}</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${guru.email || '-'}</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                                    <button onclick="editGuru('${key}')" class="text-blue-600 hover:text-blue-900 mr-3">Edit</button>
+                                    <button onclick="deleteGuru('${key}')" class="text-red-600 hover:text-red-900">Hapus</button>
+                                </td>
+                            </tr>
+                        `;
+                    });
+                } else {
+                    console.log('Tidak ada data guru di Firebase');
+                    tbody.innerHTML = `
+                        <tr>
+                            <td colspan="5" class="px-6 py-4 text-center text-gray-500">Belum ada data guru</td>
+                        </tr>
+                    `;
+                }
+            });
+        }
+
+        function loadGuruDataFresh() {
+            console.log('Memuat ulang data guru...');
+            database.ref('guru').off(); // Matikan listener lama
+            database.ref('guru').once('value', (snapshot) => {
+                const data = snapshot.val();
+                const tbody = document.getElementById('guruTableBody');
+                tbody.innerHTML = '';
+                
+                console.log('Data guru fresh:', data);
+                
+                if (data) {
+                    Object.keys(data).forEach(key => {
+                        const guru = data[key];
+                        tbody.innerHTML += `
+                            <tr>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${guru.nip || '-'}</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${guru.nama || '-'}</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${guru.mapel || '-'}</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${guru.email || '-'}</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                                    <button onclick="editGuru('${key}')" class="text-blue-600 hover:text-blue-900 mr-3">Edit</button>
+                                    <button onclick="deleteGuru('${key}')" class="text-red-600 hover:text-red-900">Hapus</button>
+                                </td>
+                            </tr>
+                        `;
+                    });
+                } else {
+                    tbody.innerHTML = `
+                        <tr>
+                            <td colspan="5" class="px-6 py-4 text-center text-gray-500">Belum ada data guru</td>
+                        </tr>
+                    `;
+                }
+            });
+        }
+
+        function loadSiswaDataFresh() {
+            database.ref('siswa').off();
+            loadSiswaData();
+        }
+
+        function loadJadwalDataFresh() {
+            database.ref('jadwal').off();
+            loadJadwalData();
+        }
+
+        function loadAbsensiDataFresh() {
+            database.ref('absensi').off();
+            loadAbsensiData();
+        }
+
+        // Attendance Report Functions
+        function loadAbsensiData() {
+            database.ref('absensi').on('value', (snapshot) => {
+                const data = snapshot.val();
+                const tbody = document.getElementById('absensiTableBody');
+                tbody.innerHTML = '';
+                
+                if (data) {
+                    Object.keys(data).forEach(key => {
+                        const absensi = data[key];
+                        const statusClass = absensi.status === 'Hadir' ? 'text-green-600' : 
+                                          absensi.status === 'Izin' ? 'text-yellow-600' : 'text-red-600';
+                        tbody.innerHTML += `
+                            <tr>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${absensi.tanggal || '-'}</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${absensi.nama || '-'}</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${absensi.kelas || '-'}</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${absensi.mapel || '-'}</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium ${statusClass}">${absensi.status || '-'}</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${absensi.waktu || '-'}</td>
+                            </tr>
+                        `;
+                    });
+                } else {
+                    tbody.innerHTML = `
+                        <tr>
+                            <td colspan="6" class="px-6 py-4 text-center text-gray-500">Belum ada data absensi</td>
+                        </tr>
+                    `;
+                }
+            });
+        }
+
+        function filterAbsensi() {
+            const filterDate = document.getElementById('filterDate').value;
+            const filterKelas = document.getElementById('filterKelas').value;
+            
+            let query = database.ref('absensi');
+            
+            if (filterDate) {
+                const dateObj = new Date(filterDate);
+                const formattedDate = dateObj.toLocaleDateString('id-ID');
+                query = query.orderByChild('tanggal').equalTo(formattedDate);
+            }
+            
+            query.once('value', (snapshot) => {
+                const data = snapshot.val();
+                const tbody = document.getElementById('absensiTableBody');
+                tbody.innerHTML = '';
+                
+                if (data) {
+                    Object.keys(data).forEach(key => {
+                        const absensi = data[key];
+                        
+                        // Filter by class if specified
+                        if (filterKelas && absensi.kelas !== filterKelas) {
+                            return;
+                        }
+                        
+                        const statusClass = absensi.status === 'Hadir' ? 'text-green-600' : 
+                                          absensi.status === 'Izin' ? 'text-yellow-600' : 'text-red-600';
+                        tbody.innerHTML += `
+                            <tr>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${absensi.tanggal || '-'}</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${absensi.nama || '-'}</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${absensi.kelas || '-'}</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${absensi.mapel || '-'}</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium ${statusClass}">${absensi.status || '-'}</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${absensi.waktu || '-'}</td>
+                            </tr>
+                        `;
+                    });
+                } else {
+                    tbody.innerHTML = `
+                        <tr>
+                            <td colspan="6" class="px-6 py-4 text-center text-gray-500">Tidak ada data yang sesuai dengan filter</td>
+                        </tr>
+                    `;
+                }
+            });
+        }
+
+        function refreshAbsensiData() {
+            const tbody = document.getElementById('absensiTableBody');
+            tbody.innerHTML = '<tr><td colspan="6" class="px-6 py-4 text-center text-gray-500">Memuat data...</td></tr>';
+            
+            database.ref('absensi').once('value', (snapshot) => {
+                const data = snapshot.val();
+                tbody.innerHTML = '';
+                
+                if (data && Object.keys(data).length > 0) {
+                    Object.keys(data).forEach(key => {
+                        const absensi = data[key];
+                        const statusClass = absensi.status === 'Hadir' ? 'text-green-600' : 
+                                          absensi.status === 'Izin' ? 'text-yellow-600' : 'text-red-600';
+                        tbody.innerHTML += `
+                            <tr>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${absensi.tanggal || '-'}</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${absensi.nama || '-'}</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${absensi.kelas || '-'}</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${absensi.mapel || '-'}</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium ${statusClass}">${absensi.status || '-'}</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${absensi.waktu || '-'}</td>
+                            </tr>
+                        `;
+                    });
+                } else {
+                    tbody.innerHTML = `
+                        <tr>
+                            <td colspan="6" class="px-6 py-4 text-center text-gray-500">Belum ada data absensi</td>
+                        </tr>
+                    `;
+                }
+            }).catch((error) => {
+                console.error('Error loading absensi data:', error);
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="6" class="px-6 py-4 text-center text-red-500">Error memuat data: ${error.message}</td>
+                    </tr>
+                `;
+            });
+        }
+
+        function refreshGuruData() {
+            console.log('Refresh manual data guru...');
+            const tbody = document.getElementById('guruTableBody');
+            tbody.innerHTML = '<tr><td colspan="5" class="px-6 py-4 text-center text-gray-500">Memuat data...</td></tr>';
+            
+            // Paksa reload dari Firebase
+            database.ref('guru').once('value', (snapshot) => {
+                const data = snapshot.val();
+                tbody.innerHTML = '';
+                
+                console.log('Data guru setelah refresh:', data);
+                
+                if (data && Object.keys(data).length > 0) {
+                    Object.keys(data).forEach(key => {
+                        const guru = data[key];
+                        console.log('Guru item:', guru);
+                        tbody.innerHTML += `
+                            <tr>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${guru.nip || '-'}</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${guru.nama || '-'}</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${guru.mapel || '-'}</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${guru.email || '-'}</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                                    <button onclick="editGuru('${key}')" class="text-blue-600 hover:text-blue-900 mr-3">Edit</button>
+                                    <button onclick="deleteGuru('${key}')" class="text-red-600 hover:text-red-900">Hapus</button>
+                                </td>
+                            </tr>
+                        `;
+                    });
+                    console.log(`Berhasil menampilkan ${Object.keys(data).length} data guru`);
+                } else {
+                    console.log('Tidak ada data guru ditemukan');
+                    tbody.innerHTML = `
+                        <tr>
+                            <td colspan="5" class="px-6 py-4 text-center text-gray-500">Belum ada data guru</td>
+                        </tr>
+                    `;
+                }
+            }).catch((error) => {
+                console.error('Error loading guru data:', error);
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="5" class="px-6 py-4 text-center text-red-500">Error memuat data: ${error.message}</td>
+                    </tr>
+                `;
+            });
+        }
+
+        function refreshJadwalData() {
+            console.log('Refresh manual data jadwal...');
+            const tbody = document.getElementById('jadwalTableBody');
+            tbody.innerHTML = '<tr><td colspan="6" class="px-6 py-4 text-center text-gray-500">Memuat data...</td></tr>';
+            
+            database.ref('jadwal').once('value', (snapshot) => {
+                const data = snapshot.val();
+                tbody.innerHTML = '';
+                
+                console.log('Data jadwal setelah refresh:', data);
+                
+                if (data && Object.keys(data).length > 0) {
+                    Object.keys(data).forEach(key => {
+                        const jadwal = data[key];
+                        tbody.innerHTML += `
+                            <tr>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${jadwal.hari || '-'}</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${jadwal.jam || '-'}</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${jadwal.mapel || '-'}</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${jadwal.kelas || '-'}</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${jadwal.guru || '-'}</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                                    <button onclick="editJadwal('${key}')" class="text-blue-600 hover:text-blue-900 mr-3">Edit</button>
+                                    <button onclick="deleteJadwal('${key}')" class="text-red-600 hover:text-red-900">Hapus</button>
+                                </td>
+                            </tr>
+                        `;
+                    });
+                    console.log(`Berhasil menampilkan ${Object.keys(data).length} data jadwal`);
+                } else {
+                    tbody.innerHTML = `
+                        <tr>
+                            <td colspan="6" class="px-6 py-4 text-center text-gray-500">Belum ada data jadwal</td>
+                        </tr>
+                    `;
+                }
+            }).catch((error) => {
+                console.error('Error loading jadwal data:', error);
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="6" class="px-6 py-4 text-center text-red-500">Error memuat data: ${error.message}</td>
+                    </tr>
+                `;
+            });
+        }
+
+        function refreshSiswaData() {
+            console.log('Refresh manual data siswa...');
+            const tbody = document.getElementById('siswaTableBody');
+            tbody.innerHTML = '<tr><td colspan="5" class="px-6 py-4 text-center text-gray-500">Memuat data...</td></tr>';
+            
+            database.ref('siswa').once('value', (snapshot) => {
+                const data = snapshot.val();
+                tbody.innerHTML = '';
+                
+                console.log('Data siswa setelah refresh:', data);
+                
+                if (data && Object.keys(data).length > 0) {
+                    Object.keys(data).forEach(key => {
+                        const siswa = data[key];
+                        tbody.innerHTML += `
+                            <tr>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${siswa.nis || '-'}</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${siswa.nama || '-'}</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${siswa.kelas || '-'}</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${siswa.email || '-'}</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                                    <button onclick="editSiswa('${key}')" class="text-blue-600 hover:text-blue-900 mr-3">Edit</button>
+                                    <button onclick="deleteSiswa('${key}')" class="text-red-600 hover:text-red-900">Hapus</button>
+                                </td>
+                            </tr>
+                        `;
+                    });
+                    console.log(`Berhasil menampilkan ${Object.keys(data).length} data siswa`);
+                } else {
+                    tbody.innerHTML = `
+                        <tr>
+                            <td colspan="5" class="px-6 py-4 text-center text-gray-500">Belum ada data siswa</td>
+                        </tr>
+                    `;
+                }
+            }).catch((error) => {
+                console.error('Error loading siswa data:', error);
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="5" class="px-6 py-4 text-center text-red-500">Error memuat data: ${error.message}</td>
+                    </tr>
+                `;
+            });
+        }
+
+
+
+
+
+        function loadGuruOptions() {
+            console.log('Loading guru options for dropdown...');
+            database.ref('guru').once('value', (snapshot) => {
+                const data = snapshot.val();
+                const select = document.getElementById('jadwalGuru');
+                select.innerHTML = '<option value="">Pilih Guru</option>';
+                
+                console.log('Data guru untuk dropdown:', data);
+                
+                if (data && Object.keys(data).length > 0) {
+                    Object.keys(data).forEach(key => {
+                        const guru = data[key];
+                        console.log('Adding guru to dropdown:', guru.nama);
+                        select.innerHTML += `<option value="${guru.nama}">${guru.nama} - ${guru.mapel}</option>`;
+                    });
+                    console.log(`Berhasil memuat ${Object.keys(data).length} guru ke dropdown`);
+                } else {
+                    console.log('Tidak ada data guru untuk dropdown');
+                    select.innerHTML += '<option value="" disabled>Belum ada data guru</option>';
+                }
+            }).catch((error) => {
+                console.error('Error loading guru options:', error);
+            });
+        }
+
+        // Modal Functions
+        function showAddJadwalModal() {
+            document.getElementById('modalJadwal').classList.remove('hidden');
+            document.getElementById('formJadwal').reset();
+            document.getElementById('jadwalId').value = '';
+            // Muat ulang opsi guru setiap kali modal dibuka
+            loadGuruOptions();
+        }
+
+        function showAddSiswaModal() {
+            document.getElementById('modalSiswa').classList.remove('hidden');
+            document.getElementById('formSiswa').reset();
+            document.getElementById('siswaId').value = '';
+        }
+
+        function showAddGuruModal() {
+            document.getElementById('modalGuru').classList.remove('hidden');
+            document.getElementById('formGuru').reset();
+            document.getElementById('guruId').value = '';
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.add('hidden');
+        }
+
+        // Form Submissions
+        document.getElementById('formJadwal').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const jadwalData = {
+                hari: document.getElementById('jadwalHari').value,
+                jam: document.getElementById('jadwalJam').value,
+                mapel: document.getElementById('jadwalMapel').value,
+                kelas: document.getElementById('jadwalKelas').value,
+                guru: document.getElementById('jadwalGuru').value
+            };
+            
+            console.log('Data jadwal yang akan disimpan:', jadwalData);
+            
+            const jadwalId = document.getElementById('jadwalId').value;
+            
+            if (jadwalId) {
+                database.ref('jadwal/' + jadwalId).update(jadwalData).then(() => {
+                    console.log('Data jadwal berhasil diupdate');
+                    alert('Data jadwal berhasil diupdate!');
+                }).catch((error) => {
+                    console.error('Error updating jadwal:', error);
+                });
+            } else {
+                database.ref('jadwal').push(jadwalData).then(() => {
+                    console.log('Data jadwal berhasil ditambahkan');
+                    alert('Data jadwal berhasil ditambahkan!');
+                }).catch((error) => {
+                    console.error('Error adding jadwal:', error);
+                });
+            }
+            
+            closeModal('modalJadwal');
+        });
+
+        document.getElementById('formSiswa').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const siswaData = {
+                nis: document.getElementById('siswaNis').value,
+                nama: document.getElementById('siswaNama').value,
+                kelas: document.getElementById('siswaKelas').value,
+                email: document.getElementById('siswaEmail').value
+            };
+            
+            console.log('Data siswa yang akan disimpan:', siswaData);
+            
+            const siswaId = document.getElementById('siswaId').value;
+            
+            if (siswaId) {
+                database.ref('siswa/' + siswaId).update(siswaData).then(() => {
+                    console.log('Data siswa berhasil diupdate');
+                    alert('Data siswa berhasil diupdate!');
+                }).catch((error) => {
+                    console.error('Error updating siswa:', error);
+                });
+            } else {
+                database.ref('siswa').push(siswaData).then(() => {
+                    console.log('Data siswa berhasil ditambahkan');
+                    alert('Data siswa berhasil ditambahkan!');
+                }).catch((error) => {
+                    console.error('Error adding siswa:', error);
+                });
+            }
+            
+            closeModal('modalSiswa');
+        });
+
+        document.getElementById('formGuru').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const guruData = {
+                nip: document.getElementById('guruNip').value,
+                nama: document.getElementById('guruNama').value,
+                mapel: document.getElementById('guruMapel').value,
+                email: document.getElementById('guruEmail').value
+            };
+            
+            console.log('Data guru yang akan disimpan:', guruData);
+            
+            const guruId = document.getElementById('guruId').value;
+            
+            if (guruId) {
+                database.ref('guru/' + guruId).update(guruData).then(() => {
+                    console.log('Data guru berhasil diupdate');
+                    alert('Data guru berhasil diupdate!');
+                }).catch((error) => {
+                    console.error('Error updating guru:', error);
+                });
+            } else {
+                database.ref('guru').push(guruData).then(() => {
+                    console.log('Data guru berhasil ditambahkan');
+                    alert('Data guru berhasil ditambahkan!');
+                }).catch((error) => {
+                    console.error('Error adding guru:', error);
+                });
+            }
+            
+            closeModal('modalGuru');
+        });
+
+        // Edit Functions
+        function editJadwal(id) {
+            // Muat opsi guru terlebih dahulu
+            loadGuruOptions();
+            
+            database.ref('jadwal/' + id).once('value', (snapshot) => {
+                const jadwal = snapshot.val();
+                document.getElementById('jadwalId').value = id;
+                document.getElementById('jadwalHari').value = jadwal.hari;
+                document.getElementById('jadwalJam').value = jadwal.jam;
+                document.getElementById('jadwalMapel').value = jadwal.mapel;
+                document.getElementById('jadwalKelas').value = jadwal.kelas;
+                
+                // Set nilai guru setelah opsi dimuat
+                setTimeout(() => {
+                    document.getElementById('jadwalGuru').value = jadwal.guru;
+                }, 500);
+                
+                document.getElementById('modalJadwal').classList.remove('hidden');
+            });
+        }
+
+        function editSiswa(id) {
+            database.ref('siswa/' + id).once('value', (snapshot) => {
+                const siswa = snapshot.val();
+                document.getElementById('siswaId').value = id;
+                document.getElementById('siswaNis').value = siswa.nis;
+                document.getElementById('siswaNama').value = siswa.nama;
+                document.getElementById('siswaKelas').value = siswa.kelas;
+                document.getElementById('siswaEmail').value = siswa.email;
+                document.getElementById('modalSiswa').classList.remove('hidden');
+            });
+        }
+
+        function editGuru(id) {
+            database.ref('guru/' + id).once('value', (snapshot) => {
+                const guru = snapshot.val();
+                document.getElementById('guruId').value = id;
+                document.getElementById('guruNip').value = guru.nip;
+                document.getElementById('guruNama').value = guru.nama;
+                document.getElementById('guruMapel').value = guru.mapel;
+                document.getElementById('guruEmail').value = guru.email;
+                document.getElementById('modalGuru').classList.remove('hidden');
+            });
+        }
+
+        // Delete Functions
+        function deleteJadwal(id) {
+            if (confirm('Yakin ingin menghapus jadwal ini?')) {
+                database.ref('jadwal/' + id).remove();
+            }
+        }
+
+        function deleteSiswa(id) {
+            if (confirm('Yakin ingin menghapus data siswa ini?')) {
+                database.ref('siswa/' + id).remove();
+            }
+        }
+
+        function deleteGuru(id) {
+            if (confirm('Yakin ingin menghapus data guru ini?')) {
+                database.ref('guru/' + id).remove();
+            }
+        }
+
+        // Guru Functions
+        function loadGuruData() {
+            loadJadwalGuruHariIni();
+            loadKelasOptions();
+        }
+
+        function loadJadwalGuruHariIni() {
+            const today = new Date().toLocaleDateString('id-ID', { weekday: 'long' });
+            const hariIndonesia = {
+                'Monday': 'Senin',
+                'Tuesday': 'Selasa', 
+                'Wednesday': 'Rabu',
+                'Thursday': 'Kamis',
+                'Friday': 'Jumat'
+            };
+            const hari = hariIndonesia[today] || today;
+            
+            database.ref('jadwal').orderByChild('hari').equalTo(hari).on('value', (snapshot) => {
+                const data = snapshot.val();
+                const container = document.getElementById('jadwalGuruHariIni');
+                container.innerHTML = '';
+                
+                if (data) {
+                    let hasSchedule = false;
+                    Object.keys(data).forEach(key => {
+                        const jadwal = data[key];
+                        // Gunakan currentUser.nama bukan currentUser.name
+                        if (jadwal.guru === currentUser.nama) {
+                            hasSchedule = true;
+                            container.innerHTML += `
+                                <div class="bg-blue-50 p-4 rounded-lg">
+                                    <div class="font-medium text-blue-900">${jadwal.mapel}</div>
+                                    <div class="text-sm text-blue-700">Kelas ${jadwal.kelas} • ${jadwal.jam}</div>
+                                </div>
+                            `;
+                        }
+                    });
+                    
+                    if (!hasSchedule) {
+                        container.innerHTML = '<p class="text-gray-500">Tidak ada jadwal hari ini</p>';
+                    }
+                } else {
+                    container.innerHTML = '<p class="text-gray-500">Tidak ada jadwal hari ini</p>';
+                }
+            });
+        }
+
+        function loadKelasOptions() {
+            const kelasOptions = ['X-A', 'X-B', 'XI-A', 'XI-B', 'XII-A', 'XII-B'];
+            const select = document.getElementById('pilihKelasAbsensi');
+            select.innerHTML = '<option value="">Pilih Kelas</option>';
+            
+            kelasOptions.forEach(kelas => {
+                select.innerHTML += `<option value="${kelas}">${kelas}</option>`;
+            });
+        }
+
+        document.getElementById('pilihKelasAbsensi').addEventListener('change', function() {
+            const kelas = this.value;
+            if (kelas) {
+                loadMataPelajaranOptions(kelas);
+            }
+        });
+
+        function loadMataPelajaranOptions(kelas) {
+            console.log('Loading mata pelajaran untuk kelas:', kelas);
+            console.log('Current user:', currentUser);
+            
+            // Cari berdasarkan kelas dan guru secara bersamaan
+            database.ref('jadwal').once('value', (snapshot) => {
+                const data = snapshot.val();
+                const select = document.getElementById('pilihMataPelajaran');
+                select.innerHTML = '<option value="">Pilih Mata Pelajaran</option>';
+                
+                console.log('Semua data jadwal:', data);
+                
+                if (data) {
+                    const mapelSet = new Set();
+                    Object.keys(data).forEach(key => {
+                        const jadwal = data[key];
+                        console.log('Checking jadwal:', jadwal);
+                        console.log('Kelas jadwal:', jadwal.kelas, 'vs kelas dipilih:', kelas);
+                        console.log('Guru di jadwal:', jadwal.guru, 'vs guru login:', currentUser.nama);
+                        
+                        // Filter berdasarkan kelas dan guru yang login
+                        if (jadwal.kelas === kelas && jadwal.guru === currentUser.nama) {
+                            console.log('Match! Adding mapel:', jadwal.mapel);
+                            mapelSet.add(jadwal.mapel);
+                        }
+                    });
+                    
+                    console.log('Mata pelajaran yang ditemukan:', Array.from(mapelSet));
+                    
+                    if (mapelSet.size > 0) {
+                        mapelSet.forEach(mapel => {
+                            select.innerHTML += `<option value="${mapel}">${mapel}</option>`;
+                        });
+                        console.log(`Berhasil memuat ${mapelSet.size} mata pelajaran`);
+                    } else {
+                        console.log('Tidak ada mata pelajaran untuk kombinasi kelas dan guru ini');
+                        select.innerHTML += '<option value="" disabled>Tidak ada mata pelajaran untuk kelas ini</option>';
+                    }
+                } else {
+                    console.log('Tidak ada data jadwal sama sekali');
+                    select.innerHTML += '<option value="" disabled>Belum ada jadwal tersedia</option>';
+                }
+            }).catch((error) => {
+                console.error('Error loading mata pelajaran:', error);
+                select.innerHTML = '<option value="" disabled>Error memuat data</option>';
+            });
+        }
+
+        function bukaAbsensi() {
+            const kelas = document.getElementById('pilihKelasAbsensi').value;
+            const mapel = document.getElementById('pilihMataPelajaran').value;
+            
+            if (!kelas || !mapel) {
+                alert('Pilih kelas dan mata pelajaran terlebih dahulu!');
+                return;
+            }
+            
+            database.ref('siswa').orderByChild('kelas').equalTo(kelas).on('value', (snapshot) => {
+                const data = snapshot.val();
+                const container = document.getElementById('listSiswaAbsensi');
+                container.innerHTML = '';
+                
+                if (data) {
+                    Object.keys(data).forEach(key => {
+                        const siswa = data[key];
+                        container.innerHTML += `
+                            <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                                <div>
+                                    <div class="font-medium">${siswa.nama}</div>
+                                    <div class="text-sm text-gray-600">NIS: ${siswa.nis}</div>
+                                </div>
+                                <div class="flex space-x-2">
+                                    <label class="flex items-center">
+                                        <input type="radio" name="absensi_${key}" value="Hadir" class="mr-1">
+                                        <span class="text-green-600">Hadir</span>
+                                    </label>
+                                    <label class="flex items-center">
+                                        <input type="radio" name="absensi_${key}" value="Izin" class="mr-1">
+                                        <span class="text-yellow-600">Izin</span>
+                                    </label>
+                                    <label class="flex items-center">
+                                        <input type="radio" name="absensi_${key}" value="Alfa" class="mr-1">
+                                        <span class="text-red-600">Alfa</span>
+                                    </label>
+                                </div>
+                            </div>
+                        `;
+                    });
+                    
+                    document.getElementById('daftarAbsensiSiswa').classList.remove('hidden');
+                }
+            });
+        }
+
+        function simpanAbsensi() {
+            const kelas = document.getElementById('pilihKelasAbsensi').value;
+            const mapel = document.getElementById('pilihMataPelajaran').value;
+            const tanggal = new Date().toLocaleDateString('id-ID');
+            const waktu = new Date().toLocaleTimeString('id-ID');
+            
+            database.ref('siswa').orderByChild('kelas').equalTo(kelas).once('value', (snapshot) => {
+                const data = snapshot.val();
+                
+                if (data) {
+                    Object.keys(data).forEach(key => {
+                        const siswa = data[key];
+                        const statusRadio = document.querySelector(`input[name="absensi_${key}"]:checked`);
+                        
+                        if (statusRadio) {
+                            const absensiData = {
+                                tanggal: tanggal,
+                                nama: siswa.nama,
+                                nis: siswa.nis,
+                                kelas: siswa.kelas,
+                                mapel: mapel,
+                                status: statusRadio.value,
+                                waktu: waktu,
+                                guru: currentUser.nama
+                            };
+                            
+                            database.ref('absensi').push(absensiData);
+                        }
+                    });
+                    
+                    alert('Absensi berhasil disimpan!');
+                    batalAbsensi();
+                }
+            });
+        }
+
+        function batalAbsensi() {
+            document.getElementById('daftarAbsensiSiswa').classList.add('hidden');
+            document.getElementById('pilihKelasAbsensi').value = '';
+            document.getElementById('pilihMataPelajaran').value = '';
+        }
+
+        // Siswa Functions
+        function loadSiswaData() {
+            loadJadwalSiswaHariIni();
+            loadRiwayatAbsensiSiswa();
+            loadStatistikKehadiran();
+        }
+
+        function loadJadwalSiswaHariIni() {
+            const today = new Date().toLocaleDateString('id-ID', { weekday: 'long' });
+            const hariIndonesia = {
+                'Monday': 'Senin',
+                'Tuesday': 'Selasa',
+                'Wednesday': 'Rabu', 
+                'Thursday': 'Kamis',
+                'Friday': 'Jumat'
+            };
+            const hari = hariIndonesia[today] || today;
+            
+            database.ref('jadwal').orderByChild('hari').equalTo(hari).on('value', (snapshot) => {
+                const data = snapshot.val();
+                const container = document.getElementById('jadwalSiswaHariIni');
+                container.innerHTML = '';
+                
+                if (data) {
+                    Object.keys(data).forEach(key => {
+                        const jadwal = data[key];
+                        if (jadwal.kelas === currentUser.kelas) {
+                            container.innerHTML += `
+                                <div class="bg-green-50 p-4 rounded-lg">
+                                    <div class="font-medium text-green-900">${jadwal.mapel}</div>
+                                    <div class="text-sm text-green-700">${jadwal.jam} • ${jadwal.guru}</div>
+                                </div>
+                            `;
+                        }
+                    });
+                } else {
+                    container.innerHTML = '<p class="text-gray-500">Tidak ada jadwal hari ini</p>';
+                }
+            });
+        }
+
+        function loadRiwayatAbsensiSiswa() {
+            database.ref('absensi').orderByChild('nis').equalTo(currentUser.nis).limitToLast(10).on('value', (snapshot) => {
+                const data = snapshot.val();
+                const container = document.getElementById('riwayatAbsensiSiswa');
+                container.innerHTML = '';
+                
+                if (data) {
+                    Object.keys(data).reverse().forEach(key => {
+                        const absensi = data[key];
+                        const statusClass = absensi.status === 'Hadir' ? 'text-green-600' : 
+                                          absensi.status === 'Izin' ? 'text-yellow-600' : 'text-red-600';
+                        container.innerHTML += `
+                            <div class="flex justify-between items-center p-3 bg-gray-50 rounded-lg">
+                                <div>
+                                    <div class="font-medium">${absensi.mapel}</div>
+                                    <div class="text-sm text-gray-600">${absensi.tanggal}</div>
+                                </div>
+                                <div class="font-medium ${statusClass}">${absensi.status}</div>
+                            </div>
+                        `;
+                    });
+                } else {
+                    container.innerHTML = '<p class="text-gray-500">Belum ada riwayat absensi</p>';
+                }
+            });
+        }
+
+        function loadStatistikKehadiran() {
+            const currentMonth = new Date().getMonth();
+            const currentYear = new Date().getFullYear();
+            
+            database.ref('absensi').orderByChild('nis').equalTo(currentUser.nis).on('value', (snapshot) => {
+                const data = snapshot.val();
+                let hadir = 0, izin = 0, alfa = 0;
+                
+                if (data) {
+                    Object.keys(data).forEach(key => {
+                        const absensi = data[key];
+                        const absensiDate = new Date(absensi.tanggal.split('/').reverse().join('-'));
+                        
+                        if (absensiDate.getMonth() === currentMonth && absensiDate.getFullYear() === currentYear) {
+                            if (absensi.status === 'Hadir') hadir++;
+                            else if (absensi.status === 'Izin') izin++;
+                            else if (absensi.status === 'Alfa') alfa++;
+                        }
+                    });
+                }
+                
+                document.getElementById('jumlahHadir').textContent = hadir;
+                document.getElementById('jumlahIzin').textContent = izin;
+                document.getElementById('jumlahAlfa').textContent = alfa;
+            });
+        }
+
+
+
+        // Initialize sample data
+        function initializeSampleData() {
+            // Sample Guru Data
+            const sampleGuru = [
+                { nip: '123456789', nama: 'Budi Santoso', mapel: 'Matematika', email: 'budi@sekolah.com' },
+                { nip: '987654321', nama: 'Siti Nurhaliza', mapel: 'Bahasa Indonesia', email: 'siti@sekolah.com' },
+                { nip: '456789123', nama: 'Ahmad Wijaya', mapel: 'Fisika', email: 'ahmad@sekolah.com' }
+            ];
+            
+            sampleGuru.forEach(guru => {
+                database.ref('guru').push(guru);
+            });
+            
+            // Sample Siswa Data
+            const sampleSiswa = [
+                { nis: '2023001', nama: 'Andi Pratama', kelas: 'X-A', email: 'andi@siswa.com' },
+                { nis: '2023002', nama: 'Budi Setiawan', kelas: 'X-A', email: 'budi@siswa.com' },
+                { nis: '2023003', nama: 'Citra Dewi', kelas: 'X-B', email: 'citra@siswa.com' }
+            ];
+            
+            sampleSiswa.forEach(siswa => {
+                database.ref('siswa').push(siswa);
+            });
+            
+            // Sample Jadwal Data
+            const sampleJadwal = [
+                { hari: 'Senin', jam: '08:00 - 09:30', mapel: 'Matematika', kelas: 'X-A', guru: 'Budi Santoso' },
+                { hari: 'Senin', jam: '09:45 - 11:15', mapel: 'Bahasa Indonesia', kelas: 'X-A', guru: 'Siti Nurhaliza' },
+                { hari: 'Selasa', jam: '08:00 - 09:30', mapel: 'Fisika', kelas: 'X-A', guru: 'Ahmad Wijaya' }
+            ];
+            
+            sampleJadwal.forEach(jadwal => {
+                database.ref('jadwal').push(jadwal);
+            });
+        }
+
+        // Initialize sample data on first load (uncomment if needed)
+        // initializeSampleData();
+
+        // Initialize when page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            checkSession();
+        });
+
+        // Prevent page refresh from logging out
+        window.addEventListener('beforeunload', function() {
+            // Session akan tetap tersimpan di localStorage
+        });
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9712ca9003d4fd93',t:'MTc1NTUzNDU3OS4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
+
+
+
+
